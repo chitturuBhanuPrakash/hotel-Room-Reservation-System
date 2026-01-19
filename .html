@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Room Reservation System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      margin-bottom: 5px;
+    }
+    .author {
+      margin-bottom: 20px;
+      color: #555;
+    }
+    .controls {
+      margin-bottom: 15px;
+    }
+    input {
+      padding: 6px;
+      width: 120px;
+    }
+    button {
+      padding: 6px 12px;
+      margin-left: 5px;
+      cursor: pointer;
+    }
+    .hotel {
+      display: grid;
+      grid-template-columns: 80px repeat(10, 40px);
+      gap: 6px;
+    }
+    .floor-label {
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .room {
+      width: 40px;
+      height: 30px;
+      border: 1px solid #999;
+      background: #fff;
+    }
+    .room.booked {
+      background: #ff7675;
+    }
+    .room.available {
+      background: #55efc4;
+    }
+    .stairs {
+      grid-row: span 10;
+      border: 2px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    .info {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Hotel Room Reservation System</h1>
+<div class="author">Submitted by: <strong>Bhanu Prakash</strong></div>
+
+<div class="controls">
+  <input type="number" id="roomCount" placeholder="No of Rooms" />
+  <button onclick="bookRooms()">Book</button>
+  <button onclick="resetBooking()">Reset</button>
+  <button onclick="randomOccupancy()">Random</button>
+</div>
+
+<div class="hotel" id="hotel"></div>
+<div class="info" id="info"></div>
+
+<script>
+  const FLOORS = 10;
+  const ROOMS_PER_FLOOR = 10;
+  const VERTICAL_TIME = 2;
+  const HORIZONTAL_TIME = 1;
+
+  let rooms = [];
+
+  function initHotel() {
+    rooms = [];
+    const hotel = document.getElementById('hotel');
+    hotel.innerHTML = '';
+
+    const stairs = document.createElement('div');
+    stairs.className = 'stairs';
+    stairs.innerText = 'Stairs';
+    hotel.appendChild(stairs);
+
+    for (let f = 1; f <= FLOORS; f++) {
+      const floorRooms = [];
+      const floorLabel = document.createElement('div');
+      floorLabel.className = 'floor-label';
+      floorLabel.innerText = `Floor ${f}`;
+      hotel.appendChild(floorLabel);
+
+      for (let r = 1; r <= ROOMS_PER_FLOOR; r++) {
+        const room = {
+          floor: f,
+          position: r,
+          booked: false
+        };
+        floorRooms.push(room);
+
+        const div = document.createElement('div');
+        div.className = 'room available';
+        div.id = `room-${f}-${r}`;
+        hotel.appendChild(div);
+      }
+      rooms.push(floorRooms);
+    }
+  }
+
+  function calculateDistance(selected) {
+    let minFloor = Math.min(...selected.map(r => r.floor));
+    let maxFloor = Math.max(...selected.map(r => r.floor));
+    let vertical = (maxFloor - minFloor) * VERTICAL_TIME;
+
+    let horizontal = 0;
+    const byFloor = {};
+    selected.forEach(r => {
+      if (!byFloor[r.floor]) byFloor[r.floor] = [];
+      byFloor[r.floor].push(r.position);
+    });
+
+    for (let f in byFloor) {
+      let positions = byFloor[f];
+      horizontal += (Math.max(...positions) - Math.min(...positions)) * HORIZONTAL_TIME;
+    }
+    return vertical + horizontal;
+  }
+
+  function bookRooms() {
+    const count = parseInt(document.getElementById('roomCount').value);
+    if (!count || count <= 0) return;
+
+    let candidates = [];
+
+    rooms.forEach(floor => {
+      for (let i = 0; i <= ROOMS_PER_FLOOR - count; i++) {
+        const slice = floor.slice(i, i + count);
+        if (slice.every(r => !r.booked)) {
+          candidates.push(slice);
+        }
+      }
+    });
+
+    if (candidates.length === 0) {
+      document.getElementById('info').innerText = 'No contiguous rooms available.';
+      return;
+    }
+
+    candidates.sort((a, b) => calculateDistance(a) - calculateDistance(b));
+    const chosen = candidates[0];
+
+    chosen.forEach(r => {
+      r.booked = true;
+      document.getElementById(`room-${r.floor}-${r.position}`).classList.remove('available');
+      document.getElementById(`room-${r.floor}-${r.position}`).classList.add('booked');
+    });
+
+    document.getElementById('info').innerText = `Rooms booked with total travel time: ${calculateDistance(chosen)} minutes`;
+  }
+
+  function resetBooking() {
+    initHotel();
+    document.getElementById('info').innerText = '';
+  }
+
+  function randomOccupancy() {
+    resetBooking();
+    rooms.flat().forEach(r => {
+      if (Math.random() < 0.3) {
+        r.booked = true;
+        document.getElementById(`room-${r.floor}-${r.position}`).classList.add('booked');
+        document.getElementById(`room-${r.floor}-${r.position}`).classList.remove('available');
+      }
+    });
+  }
+
+  initHotel();
+</script>
+
+</body>
+</html>
